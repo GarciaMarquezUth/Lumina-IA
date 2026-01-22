@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lumina IA | Mi Chat</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=1.4">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        /* --- ESTILOS EXISTENTES (MANTENIDOS) --- */
+        :root {
+            --sidebar-width: 280px;
+            --primary-neon: #9d00ff;
+            --secondary-neon: #00d4ff;
+        }
+
+        .page {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            min-width: var(--sidebar-width);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-hidden .sidebar {
+            margin-left: calc(var(--sidebar-width) * -1);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .btn-hamburger {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 8px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .btn-hamburger:hover {
+            background: var(--input-bg);
+        }
+
+        .chat-item-wrapper { position: relative; margin-bottom: 5px; display: flex; align-items: center; }
+        .chat-item { flex-grow: 1; padding-right: 75px !important; }
+        .chat-actions { position: absolute; right: 10px; display: flex; gap: 5px; z-index: 5; }
+        .btn-action { background: none; border: none; cursor: pointer; opacity: 0.4; font-size: 0.9rem; transition: 0.2s; }
+        .btn-action:hover { opacity: 1; transform: scale(1.1); }
+        
+        pre { 
+            border-radius: 8px; 
+            margin: 15px 0; 
+            max-width: 100%; 
+            overflow-x: auto; 
+            position: relative; 
+            padding-top: 40px !important;
+            background: #1e1e1e !important; 
+        }
+
+        .btn-copy-code {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #444;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            z-index: 10;
+        }
+        .btn-copy-code:hover { background: var(--accent); }
+
+        .message-tools {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(128,128,128,0.2);
+        }
+        .btn-tool {
+            background: none;
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-tool:hover { background: var(--input-bg); }
+
+        .voice-settings {
+            padding: 10px 15px;
+            margin: 5px 10px;
+            background: rgba(128,128,128,0.1);
+            border-radius: 10px;
+        }
+        .voice-settings label { font-size: 0.65rem; font-weight: 800; opacity: 0.7; }
+        .voice-settings select { width: 100%; background: var(--input-bg); color: var(--text-main); border: none; font-size: 0.75rem; padding: 5px; border-radius: 5px; }
+
+        .bubble b { color: inherit; }
+
+        #preview-wrapper {
+            display: none;
+            position: relative;
+            width: fit-content;
+            margin-bottom: 10px;
+            margin-left: 50px;
+        }
+        #image-preview {
+            max-width: 150px;
+            max-height: 150px;
+            border-radius: 10px;
+            border: 2px solid var(--accent);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .btn-clear-img {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+        }
+
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .welcome-mascot {
+            width: 180px;
+            filter: drop-shadow(0 0 20px var(--primary-neon));
+            animation: float 4s ease-in-out infinite;
+            margin-bottom: 20px;
+        }
+
+        .welcome-bubble {
+            background: rgba(128, 128, 128, 0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--secondary-neon);
+            padding: 20px 25px;
+            border-radius: 20px;
+            border-bottom-left-radius: 2px;
+            position: relative;
+            margin-bottom: 25px;
+            max-width: 350px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .welcome-bubble h2 { margin: 0; font-size: 1.4rem; color: #fff; }
+        .welcome-bubble p { margin: 10px 0 0 0; font-size: 0.9rem; color: var(--text-light); }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        /* --- ESTILOS MENÚ HERRAMIENTAS Y CALCULADORA --- */
+        .tools-dropdown {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .tools-menu {
+            display: none;
+            position: absolute;
+            bottom: 50px;
+            left: 0;
+            background: #1a1a1a;
+            border: 1px solid var(--primary-neon);
+            border-radius: 10px;
+            min-width: 180px;
+            z-index: 100;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            padding: 5px 0;
+        }
+        .tools-menu button {
+            display: block;
+            width: 100%;
+            padding: 10px 15px;
+            background: none;
+            border: none;
+            color: white;
+            text-align: left;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .tools-menu button:hover { background: var(--primary-neon); }
+        .show { display: block !important; }
+
+        /* Estilos Modales */
+        #calc-modal, #dict-modal, #pomodoro-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #222;
+            padding: 15px;
+            border-radius: 15px;
+            border: 2px solid var(--secondary-neon);
+            z-index: 2000;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            width: 280px;
+        }
+        #dict-modal { border-color: var(--primary-neon); }
+        #pomodoro-modal { border-color: #ff4b2b; text-align: center; }
+
+        .calc-display {
+            width: 100%;
+            height: 40px;
+            background: #000;
+            color: var(--secondary-neon);
+            border: 1px solid #444;
+            text-align: right;
+            padding: 5px 10px;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            border-radius: 5px;
+        }
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+        .calc-grid button { padding: 10px; border-radius: 5px; border: none; background: #333; color: white; cursor: pointer; }
+        .calc-grid button:hover { background: #444; }
+        .calc-grid .btn-op { background: var(--primary-neon); }
+        .calc-grid .btn-equal { background: var(--secondary-neon); color: black; font-weight: bold; }
+
+        /* Estilos Diccionario */
+        .dict-body { display: flex; flex-direction: column; gap: 10px; }
+        #dict-input { background: #111; border: 1px solid #444; color: white; padding: 8px; border-radius: 5px; }
+        #dict-result { 
+            max-height: 150px; 
+            overflow-y: auto; 
+            font-size: 0.85rem; 
+            color: #ccc; 
+            background: #1a1a1a; 
+            padding: 8px; 
+            border-radius: 5px;
+            line-height: 1.4;
+        }
+
+        /* --- ESTILOS POMODORO --- */
+        .pomo-timer { font-size: 3rem; font-weight: 800; color: #ff4b2b; margin: 10px 0; font-family: monospace; }
+        .pomo-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; color: #aaa; }
+        .pomo-btns { display: flex; gap: 10px; justify-content: center; margin-top: 15px; }
+        .pomo-btns button { padding: 8px 15px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+        .btn-start { background: #ff4b2b; color: white; }
+        .btn-reset { background: #444; color: white; }
+    </style>
+
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script type="text/javascript" id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+
+<body class="{{ 'dark' if user_data and user_data.tema == 'dark' else '' }}">
+
+<div id="calc-modal">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: white;">
+        <small>Calculadora Lumina</small>
+        <button onclick="toggleCalc()" style="background:none; border:none; color:white; cursor:pointer;">✕</button>
+    </div>
+    <input type="text" id="calc-screen" class="calc-display" readonly value="">
+    <div class="calc-grid">
+        <button onclick="clearCalc()">C</button>
+        <button onclick="calcInput('/')" class="btn-op">/</button>
+        <button onclick="calcInput('*')" class="btn-op">*</button>
+        <button onclick="deleteCalc()">⌫</button>
+        <button onclick="calcInput('7')">7</button>
+        <button onclick="calcInput('8')">8</button>
+        <button onclick="calcInput('9')">9</button>
+        <button onclick="calcInput('-')" class="btn-op">-</button>
+        <button onclick="calcInput('4')">4</button>
+        <button onclick="calcInput('5')">5</button>
+        <button onclick="calcInput('6')">6</button>
+        <button onclick="calcInput('+')" class="btn-op">+</button>
+        <button onclick="calcInput('1')">1</button>
+        <button onclick="calcInput('2')">2</button>
+        <button onclick="calcInput('3')">3</button>
+        <button onclick="calculateRes()" class="btn-equal" style="grid-row: span 2">=</button>
+        <button onclick="calcInput('0')" style="grid-column: span 2">0</button>
+        <button onclick="calcInput('.')">.</button>
+    </div>
+</div>
+
+<div id="dict-modal">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: white;">
+        <small>Diccionario Lumina</small>
+        <button onclick="toggleDict()" style="background:none; border:none; color:white; cursor:pointer;">✕</button>
+    </div>
+    <div class="dict-body">
+        <div style="display: flex; gap: 5px;">
+            <input type="text" id="dict-input" placeholder="Escribe una palabra..." style="flex-grow: 1;">
+            <button onclick="searchWord()" style="background: var(--primary-neon); border: none; color: white; padding: 0 10px; border-radius: 5px; cursor: pointer;">🔍</button>
+        </div>
+        <div id="dict-result">Escribe una palabra para ver su significado.</div>
+    </div>
+</div>
+
+<div id="pomodoro-modal">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: white;">
+        <small>Enfoque Lumina</small>
+        <button onclick="togglePomo()" style="background:none; border:none; color:white; cursor:pointer;">✕</button>
+    </div>
+    <div class="pomo-label" id="pomo-status">MODO ESTUDIO</div>
+    <div class="pomo-timer" id="pomo-display">25:00</div>
+    <div class="pomo-btns">
+        <button class="btn-start" id="pomo-start-btn" onclick="startPomo()">INICIAR</button>
+        <button class="btn-reset" onclick="resetPomo()">REINICIAR</button>
+    </div>
+</div>
+
+<div class="page" id="layout-container">
+    <aside class="sidebar">
+        <div style="padding: 10px 15px;">
+            <h2 class="sidebar-title">Historial</h2>
+            {% if user %}
+                <a href="/nuevo_chat" class="btn-nuevo" style="background: linear-gradient(90deg, var(--primary-neon), var(--secondary-neon)); border: none;">+ Nueva sesión</a>
+            {% else %}
+                <p style="font-size: 0.8rem; color: var(--text-light);">Inicia sesión para guardar chats.</p>
+            {% endif %}
+        </div>
+
+        <div class="voice-settings">
+            <label>🗣️ VOZ DE LECTURA</label>
+            <select id="voice-select"><option>Cargando voces...</option></select>
+        </div>
+        
+        <div class="historial-lista" style="flex-grow: 1; overflow-y: auto; padding: 0 10px;">
+            {% for chat in mis_chats %}
+            <div class="chat-item-wrapper">
+                <a href="/chat/{{ chat.id }}" class="chat-item {% if chat.id == chat_actual %}active{% endif %}">
+                    <span>💬</span>
+                    <p class="chat-titulo">{{ chat.titulo }}</p>
+                </a>
+                <div class="chat-actions">
+                    <button class="btn-action" data-id="{{ chat.id }}" onclick="handleOcultar(this, event)" title="Ocultar">👁️</button>
+                    <button class="btn-action" style="color: #ff4444;" data-id="{{ chat.id }}" onclick="handleEliminar(this, event)" title="Eliminar">🗑️</button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="sidebar-footer" style="padding: 15px; border-top: 1px solid var(--border);">
+            {% if user %}
+                <a href="/perfil" class="user-profile">
+                    <img src="{{ url_for('static', filename='uploads/' + (user_data.foto if user_data.foto else 'default.png')) }}" class="avatar-sidebar">
+                    <span>{{ user }}</span>
+                </a>
+            {% endif %}
+        </div>
+    </aside>
+
+    <main class="chat-box" style="flex-grow: 1; display: flex; flex-direction: column;"> 
+        <header class="top" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 20px;">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <button class="btn-hamburger" onclick="toggleSidebar()" title="Ocultar/Mostrar menú">☰</button>
+                <div class="status-info" style="display: flex; align-items: center; gap: 8px;">
+                    <div class="status-dot" style="background: var(--secondary-neon); box-shadow: 0 0 10px var(--secondary-neon);"></div>
+                    <h3 style="margin: 0;">Lumina IA</h3>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 15px; align-items: center;">
+                <button onclick="exportarChatPDF()" style="background: #444; color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;" title="Guardar como PDF">📥 PDF</button>
+                <button onclick="startQuiz()" style="background: linear-gradient(90deg, var(--primary-neon), var(--secondary-neon)); color: white; border: none; padding: 8px 15px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; border: none;">📝 Examen Rápido</button>
+                {% if user %}
+                    <a href="/logout" style="color: var(--error); font-size: 0.85rem; font-weight: 700; text-decoration: none;">Cerrar sesión</a>
+                {% else %}
+                    <a href="/register" style="color: var(--secondary-neon); font-size: 0.85rem; font-weight: 700; text-decoration: none;">Crear cuenta</a>
+                {% endif %}
+            </div>
+        </header>
+
+        <div id="messages" class="messages" style="flex-grow: 1; overflow-y: auto;">
+            {% if historial %}
+                {% for m in historial %}
+                <div class="bubble {{ 'user' if m.rol == 'usuario' else 'bot' }}">
+                    <b>{{ 'Tú' if m.rol == 'usuario' else 'Lumina' }}:</b>
+                    <div class="message-raw-content" style="display: none;">{{ m.contenido }}</div>
+                    <div class="message-display"></div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="welcome-screen">
+                    <div class="welcome-bubble">
+                        <h2>¡Hola! Soy Lumina</h2>
+                        <p>Sube un PDF, una foto o hazme una pregunta para comenzar a aprender juntos.</p>
+                    </div>
+                    <img src="{{ url_for('static', filename='mascota.png') }}" class="welcome-mascot">
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="input-zone" style="padding: 20px;">
+            <div id="preview-wrapper">
+                <img id="image-preview" src="">
+                <button class="btn-clear-img" onclick="clearImage()">✕</button>
+            </div>
+
+            <div class="input-container" style="display: flex; align-items: center; background: var(--input-bg); border-radius: 15px; padding: 10px; border: 1px solid rgba(255,255,255,0.05);">
+                
+                <div class="tools-dropdown">
+                    <button onclick="toggleToolsMenu()" style="background:none; border:none; cursor:pointer; font-size:1.3rem; padding: 0 10px; color: var(--text-main);" title="Herramientas">🧳</button>
+                    <div id="toolsMenu" class="tools-menu">
+                        <button onclick="toggleCalc()">🔢 Calculadora</button>
+                        <button onclick="toggleDict()">📖 Diccionario</button>
+                        <button onclick="togglePomo()">⏱️ Pomodoro (Enfoque)</button>
+                    </div>
+                </div>
+
+                <label for="file-upload" style="cursor:pointer; padding: 0 10px; font-size: 1.3rem;" title="Subir PDF">📎</label>
+                <input type="file" id="file-upload" style="display:none;" accept=".pdf">
+                
+                <label for="image-upload" style="cursor:pointer; padding: 0 10px; font-size: 1.3rem;" title="Subir Imagen">📸</label>
+                <input type="file" id="image-upload" style="display:none;" accept="image/*">
+                
+                <input type="hidden" id="chat-id" value="{{ chat_actual }}">
+                <input id="input" style="flex-grow: 1; border: none; background: transparent; outline: none; padding: 10px; color: var(--text-main);" placeholder="Escribe tu duda escolar aquí..." autocomplete="off">
+                
+                <button id="mic-btn" onclick="startDictation()" style="background:none; border:none; cursor:pointer; font-size:1.2rem; padding: 0 10px; color: var(--text-main);" title="Dictar voz">🎤</button>
+                
+                <button id="send-btn" onclick="send()" style="background: linear-gradient(90deg, var(--primary-neon), var(--secondary-neon)); color: white; border: none; width: 40px; height: 40px; border-radius: 10px; cursor: pointer;">➤</button>
+            </div>
+            <div id="file-name" style="font-size: 0.75rem; color: var(--secondary-neon); margin-top: 8px; padding-left: 50px; font-weight: bold;"></div>
+        </div>
+    </main>
+</div>
+
+<script>
+const inputField = document.getElementById("input");
+const messagesContainer = document.getElementById("messages");
+const voiceSelect = document.getElementById("voice-select");
+
+// --- LÓGICA HERRAMIENTAS ---
+
+function toggleToolsMenu() {
+    document.getElementById('toolsMenu').classList.toggle('show');
+}
+
+// Lógica Calculadora
+function toggleCalc() {
+    const modal = document.getElementById('calc-modal');
+    modal.style.display = (modal.style.display === 'block') ? 'none' : 'block';
+    if(modal.style.display === 'block') document.getElementById('toolsMenu').classList.remove('show');
+}
+function calcInput(v) { document.getElementById('calc-screen').value += v; }
+function clearCalc() { document.getElementById('calc-screen').value = ''; }
+function deleteCalc() { 
+    let s = document.getElementById('calc-screen').value;
+    document.getElementById('calc-screen').value = s.substring(0, s.length - 1);
+}
+function calculateRes() {
+    try {
+        document.getElementById('calc-screen').value = eval(document.getElementById('calc-screen').value);
+    } catch {
+        document.getElementById('calc-screen').value = "Error";
+    }
+}
+
+// Lógica Diccionario
+function toggleDict() {
+    const modal = document.getElementById('dict-modal');
+    modal.style.display = (modal.style.display === 'block') ? 'none' : 'block';
+    if(modal.style.display === 'block') document.getElementById('toolsMenu').classList.remove('show');
+}
+
+async function searchWord() {
+    const word = document.getElementById('dict-input').value.trim();
+    const resultDiv = document.getElementById('dict-result');
+    if(!word) return;
+
+    resultDiv.innerHTML = "🔍 Buscando en Lumina...";
+    
+    try {
+        const url = `https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(word)}`;
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (data.type === "disambiguation") {
+            resultDiv.innerHTML = `<strong>${word}:</strong><br>Existen varios significados. Por favor, sé más específico.`;
+        } else if (data.extract) {
+            resultDiv.innerHTML = `<strong>${data.title}:</strong><br>${data.extract}`;
+        } else {
+            resultDiv.innerHTML = "❌ No encontré una definición simple. Intenta con otra palabra.";
+        }
+    } catch (error) {
+        resultDiv.innerHTML = "❌ Error de conexión. Revisa tu internet.";
+    }
+}
+
+// --- LÓGICA POMODORO (NUEVA) ---
+let pomoInterval;
+let pomoTime = 25 * 60;
+let isWorkMode = true;
+let isPomoRunning = false;
+
+function togglePomo() {
+    const modal = document.getElementById('pomodoro-modal');
+    modal.style.display = (modal.style.display === 'block') ? 'none' : 'block';
+    if(modal.style.display === 'block') document.getElementById('toolsMenu').classList.remove('show');
+}
+
+function updatePomoDisplay() {
+    const mins = Math.floor(pomoTime / 60);
+    const secs = pomoTime % 60;
+    document.getElementById('pomo-display').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+function startPomo() {
+    const btn = document.getElementById('pomo-start-btn');
+    if (isPomoRunning) {
+        clearInterval(pomoInterval);
+        btn.innerText = "CONTINUAR";
+        isPomoRunning = false;
+    } else {
+        isPomoRunning = true;
+        btn.innerText = "PAUSAR";
+        pomoInterval = setInterval(() => {
+            pomoTime--;
+            updatePomoDisplay();
+            if (pomoTime <= 0) {
+                clearInterval(pomoInterval);
+                isPomoRunning = false;
+                btn.innerText = "INICIAR";
+                alert(isWorkMode ? "¡Tiempo de estudio terminado! Toma un descanso." : "¡Descanso terminado! A estudiar.");
+                switchPomoMode();
+            }
+        }, 1000);
+    }
+}
+
+function switchPomoMode() {
+    isWorkMode = !isWorkMode;
+    pomoTime = isWorkMode ? 25 * 60 : 5 * 60;
+    document.getElementById('pomo-status').innerText = isWorkMode ? "MODO ESTUDIO" : "MODO DESCANSO";
+    document.getElementById('pomo-display').style.color = isWorkMode ? "#ff4b2b" : "#00d4ff";
+    updatePomoDisplay();
+}
+
+function resetPomo() {
+    clearInterval(pomoInterval);
+    isPomoRunning = false;
+    isWorkMode = true;
+    pomoTime = 25 * 60;
+    document.getElementById('pomo-start-btn').innerText = "INICIAR";
+    document.getElementById('pomo-status').innerText = "MODO ESTUDIO";
+    document.getElementById('pomo-display').style.color = "#ff4b2b";
+    updatePomoDisplay();
+}
+
+// --- RESTO DE TUS FUNCIONES ORIGINALES (Voz, Sidebar, Enviar, etc.) ---
+let synth = window.speechSynthesis;
+let voices = [];
+
+function loadVoices() {
+    voices = synth.getVoices();
+    const esVoices = voices.filter(v => v.lang.includes('es'));
+    voiceSelect.innerHTML = esVoices.map(v => `<option value="${v.name}">${v.name}</option>`).join('');
+}
+if (speechSynthesis.onvoiceschanged !== undefined) {
+    speechSynthesis.onvoiceschanged = loadVoices;
+}
+loadVoices();
+
+function speakText(text, btn) {
+    if (synth.speaking) { synth.cancel(); btn.innerHTML = "▶️ Leer"; return; }
+    const utter = new SpeechSynthesisUtterance(text);
+    const selectedVoice = voices.find(v => v.name === voiceSelect.value);
+    if (selectedVoice) utter.voice = selectedVoice;
+    utter.onend = () => { btn.innerHTML = "▶️ Leer"; };
+    btn.innerHTML = "🛑 Parar";
+    synth.speak(utter);
+}
+
+function copyCode(btn) {
+    const code = btn.parentElement.querySelector("code").innerText;
+    navigator.clipboard.writeText(code).then(() => {
+        const originalText = btn.innerText;
+        btn.innerText = "✅ Copiado";
+        setTimeout(() => btn.innerText = originalText, 2000);
+    });
+}
+
+function toggleSidebar() {
+    const layout = document.getElementById('layout-container');
+    layout.classList.toggle('sidebar-hidden');
+    localStorage.setItem('sidebarVisible', !layout.classList.contains('sidebar-hidden'));
+}
+
+if (localStorage.getItem('sidebarVisible') === 'false') {
+    document.getElementById('layout-container').classList.add('sidebar-hidden');
+}
+
+function handleEliminar(btn, event) {
+    event.preventDefault(); event.stopPropagation();
+    const id = btn.getAttribute('data-id');
+    if (confirm("¿Eliminar chat para siempre?")) {
+        fetch("/eliminar_chat/" + id, { method: "POST" })
+        .then(res => res.json()).then(data => { if(data.success) window.location.href = "/"; });
+    }
+}
+
+function handleOcultar(btn, event) {
+    event.preventDefault(); event.stopPropagation();
+    const id = btn.getAttribute('data-id');
+    if (confirm("¿Ocultar este chat de la lista?")) {
+        fetch("/ocultar_chat/" + id, { method: "POST" })
+        .then(res => res.json()).then(data => { if(data.success) window.location.href = "/"; });
+    }
+}
+
+let recognition;
+function startDictation() {
+    const micBtn = document.getElementById("mic-btn");
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    
+    if (!SpeechRecognition) {
+        alert("Tu navegador no soporta el reconocimiento de voz.");
+        return;
+    }
+
+    if (recognition && recognition.active) {
+        recognition.stop();
+        return;
+    }
+
+    recognition = new SpeechRecognition();
+    recognition.lang = 'es-ES';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => { 
+        micBtn.style.color = "#ff4444"; 
+        micBtn.innerText = "🛑";
+    };
+
+    recognition.onresult = (event) => { 
+        const transcript = event.results[0][0].transcript;
+        inputField.value = transcript;
+        setTimeout(() => { send(); }, 700);
+    };
+
+    recognition.onend = () => { 
+        micBtn.style.color = ""; 
+        micBtn.innerText = "🎤";
+    };
+
+    recognition.start();
+}
+
+function exportarChatPDF() {
+    const tempContainer = document.createElement('div');
+    tempContainer.style.padding = "20px";
+    tempContainer.style.background = "white"; 
+    tempContainer.style.color = "black";
+
+    const bubbles = document.querySelectorAll('.bubble');
+    bubbles.forEach(bubble => {
+        const clone = bubble.cloneNode(true);
+        const tools = clone.querySelector('.message-tools');
+        if(tools) tools.remove();
+        const copyBtn = clone.querySelector('.btn-copy-code');
+        if(copyBtn) copyBtn.remove();
+        
+        clone.style.color = "black"; 
+        clone.style.background = "#f9f9f9";
+        clone.style.margin = "10px 0";
+        clone.style.padding = "10px";
+        clone.style.borderRadius = "5px";
+        clone.style.border = "1px solid #ddd";
+        clone.style.display = "block";
+        clone.style.fontSize = "12pt";
+
+        tempContainer.appendChild(clone);
+    });
+
+    const opt = {
+        margin: 10,
+        filename: 'apuntes_ia_escolar.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+    html2pdf().set(opt).from(tempContainer).save();
+}
+
+document.getElementById("image-upload").addEventListener('change', function() {
+    const file = this.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById("image-preview").src = e.target.result;
+            document.getElementById("preview-wrapper").style.display = "block";
+            document.getElementById("file-name").innerText = "📸 " + file.name;
+        }
+        reader.readAsDataURL(file);
+    }
+});
+
+function clearImage() {
+    document.getElementById("image-upload").value = "";
+    document.getElementById("preview-wrapper").style.display = "none";
+    document.getElementById("image-preview").src = "";
+    document.getElementById("file-name").innerText = "";
+}
+
+function send() {
+    const text = inputField.value.trim();
+    const file = document.getElementById("file-upload").files[0];
+    const image = document.getElementById("image-upload").files[0];
+    const chatId = document.getElementById("chat-id").value;
+    
+    if (!text && !file && !image) return;
+
+    const welcome = document.querySelector('.welcome-screen');
+    if (welcome) welcome.remove();
+
+    let userDisplayMsg = text;
+    if (image) userDisplayMsg += (text ? "<br>" : "") + "<i>(Foto enviada 📸)</i>";
+
+    messagesContainer.innerHTML += `<div class="bubble user"><b>Tú:</b> ${userDisplayMsg}</div>`;
+    inputField.value = "";
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+    const formData = new FormData();
+    formData.append("message", text);
+    if(chatId) formData.append("chat_id", chatId);
+    if(file) formData.append("file", file);
+    if(image) formData.append("image", image);
+
+    const typingDiv = document.createElement("div");
+    typingDiv.className = "bubble bot";
+    typingDiv.innerHTML = "<b>Lumina:</b> <div class='message-display'><i>Analizando información...</i></div>";
+    messagesContainer.appendChild(typingDiv);
+
+    fetch("/message", { method: "POST", body: formData })
+    .then(res => res.json())
+    .then(data => {
+        const display = typingDiv.querySelector('.message-display');
+        display.innerHTML = "";
+        typeText(display, data.response);
+        document.getElementById("file-upload").value = "";
+        clearImage();
+    });
+}
+
+function typeText(element, text, speed = 10) {
+    const parts = text.split(/(```[\s\S]*?```)/g);
+    let partIdx = 0;
+
+    function renderPart() {
+        if (partIdx >= parts.length) {
+            if (window.MathJax) MathJax.typesetPromise([element]);
+            injectTools(element.parentElement, text);
+            return;
+        }
+
+        let current = parts[partIdx];
+        if (current.startsWith("```")) {
+            const match = current.match(/```(\w*)\n([\s\S]*?)```/);
+            const lang = match ? match[1] : "javascript";
+            const code = match ? match[2] : "";
+            const escaped = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            
+            const pre = document.createElement("pre");
+            pre.innerHTML = `<button class="btn-copy-code" onclick="copyCode(this)">📋 Copiar</button><code class="language-${lang}">${escaped.trim()}</code>`;
+            element.appendChild(pre);
+            Prism.highlightElement(pre.querySelector("code"));
+            
+            partIdx++;
+            renderPart();
+        } else {
+            let charIdx = 0;
+            const textSpan = document.createElement("span");
+            element.appendChild(textSpan);
+            
+            const interval = setInterval(() => {
+                if (charIdx < current.length) {
+                    textSpan.innerHTML += current[charIdx] === "\n" ? "<br>" : current[charIdx];
+                    charIdx++;
+                    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                } else {
+                    clearInterval(interval);
+                    partIdx++;
+                    renderPart();
+                }
+            }, speed);
+        }
+    }
+    renderPart();
+}
+
+function injectTools(element, text) {
+    if (element.querySelector('.message-tools')) return;
+    const tools = document.createElement('div');
+    tools.className = 'message-tools';
+    const safeText = text.replace(/['"`]/g, "");
+    tools.innerHTML = `
+        <button class="btn-tool" onclick="speakText('${safeText}', this)">▶️ Leer</button>
+        <button class="btn-tool" onclick="this.innerHTML='⭐ Guardado'">☆ Favorito</button>
+    `;
+    element.appendChild(tools);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.bubble.bot').forEach(bubble => {
+        const rawContent = bubble.querySelector('.message-raw-content');
+        const display = bubble.querySelector('.message-display');
+        
+        if (rawContent && display) {
+            const text = rawContent.innerText;
+            display.innerHTML = "";
+            const parts = text.split(/(```[\s\S]*?```)/g);
+            parts.forEach(part => {
+                if (part.startsWith("```")) {
+                    const match = part.match(/```(\w*)\n([\s\S]*?)```/);
+                    const lang = match ? match[1] : "javascript";
+                    const code = match ? match[2] : "";
+                    const escaped = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                    const pre = document.createElement("pre");
+                    pre.innerHTML = `<button class="btn-copy-code" onclick="copyCode(this)">📋 Copiar</button><code class="language-${lang}">${escaped.trim()}</code>`;
+                    display.appendChild(pre);
+                    Prism.highlightElement(pre.querySelector("code"));
+                } else {
+                    const txtSpan = document.createElement("span");
+                    txtSpan.innerHTML = part.replace(/\n/g, "<br>");
+                    display.appendChild(txtSpan);
+                }
+            });
+            injectTools(bubble, text);
+        }
+    });
+});
+</script>
+</body>
+</html>

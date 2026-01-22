@@ -1,0 +1,383 @@
+/* --- VARIABLES SOFISTICADAS --- */
+:root {
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --sidebar-bg: #f8fafc;
+    --user: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    --bot: #ffffff;
+    --text: #0f172a;
+    --text-light: #64748b;
+    --border: #e2e8f0;
+    --error: #ef4444;
+    --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+    --input-bg: #f8fafc;
+    --accent: #2563eb;
+    --active-item: rgba(37, 99, 235, 0.1);
+}
+
+body.dark {
+    --bg: #0b0f1a;
+    --panel: #1e293b;
+    --sidebar-bg: #0f172a;
+    --bot: #334155;
+    --text: #f8fafc;
+    --text-light: #94a3b8;
+    --border: #334155;
+    --input-bg: #0f172a;
+    --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+    --accent: #3b82f6;
+    --active-item: rgba(59, 130, 246, 0.15);
+}
+
+/* --- RESET & BASE --- */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    transition: background 0.4s ease;
+}
+
+.page {
+    display: flex;
+    width: 100%;
+    height: 100vh;
+}
+
+/* --- SIDEBAR --- */
+.sidebar {
+    width: 280px;
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    flex-shrink: 0;
+}
+
+.sidebar-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--text-light);
+    margin-bottom: 20px;
+    letter-spacing: 1px;
+}
+
+.btn-nuevo {
+    display: block;
+    background: var(--panel);
+    color: var(--text);
+    text-decoration: none;
+    text-align: center;
+    padding: 12px;
+    border-radius: 14px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    margin-bottom: 25px;
+    transition: 0.2s;
+}
+
+.btn-nuevo:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+    border-color: var(--accent);
+}
+
+.historial-lista {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.chat-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    text-decoration: none;
+    color: var(--text);
+    border-radius: 12px;
+    margin-bottom: 5px;
+    transition: 0.2s;
+}
+
+.chat-item:hover, .chat-item.active {
+    background: var(--active-item);
+    color: var(--accent);
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.user-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text);
+    font-weight: 600;
+}
+
+.avatar-sidebar {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* --- ÁREA DE CHAT --- */
+.chat-box {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    position: relative;
+}
+
+.top {
+    padding: 15px 30px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.status-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    background: #22c55e;
+    border-radius: 50%;
+    box-shadow: 0 0 10px #22c55e;
+}
+
+.messages {
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* --- BURBUJAS --- */
+.bubble {
+    max-width: 75%;
+    padding: 14px 18px;
+    border-radius: 20px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    animation: fadeIn 0.3s ease forwards;
+}
+
+.bubble.user {
+    align-self: flex-end;
+    background: var(--user);
+    color: white;
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+}
+
+.bubble.bot {
+    align-self: flex-start;
+    background: var(--bot);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+}
+
+/* --- ZONA DE ENTRADA --- */
+.input-zone {
+    padding: 20px 40px;
+    background: var(--panel);
+}
+
+.input-container {
+    max-width: 850px;
+    margin: 0 auto;
+    background: var(--input-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: 0.3s ease;
+}
+
+.input-container:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--active-item);
+}
+
+.input-container input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    padding: 10px;
+    font-size: 1rem;
+    outline: none;
+}
+
+.input-container button {
+    background: var(--user);
+    color: white;
+    border: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+.input-container button:hover { transform: scale(1.05); }
+
+/* --- PERFIL / CARDS (CORREGIDO) --- */
+.card {
+    background: var(--panel);
+    padding: 40px;
+    border-radius: 25px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    width: 100%;
+    max-width: 420px;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 25px; /* Espacio real entre elementos */
+    align-items: center;
+}
+
+.section-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* --- SCROLLBAR --- */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- AJUSTE ESPECÍFICO PARA LOS BOTONES DEL PERFIL --- */
+.card .btn-save {
+    width: 100%;
+    padding: 14px;
+    background: var(--user);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.card a[href="/chat"], 
+.card a:last-child {
+    display: block;
+    margin-top: 15px; /* Crea la separación con el botón de arriba */
+    text-decoration: none;
+    color: var(--text-light);
+    font-size: 0.9rem;
+    transition: 0.2s;
+}
+
+.card a:hover {
+    color: var(--accent);
+}
+
+/* --- ESTILOS LOGIN Y REGISTRO (PARA QUE NO SE AMONTONEN) --- */
+.auth-container {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* --- LOGIN & REGISTER ESPECÍFICO --- */
+.auth-screen {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: var(--bg);
+}
+
+.form-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.label-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-light);
+    margin-left: 5px;
+}
+
+/* Estilo de los inputs para que coincidan con el perfil */
+.form-group input {
+    width: 100%;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    outline: none;
+    transition: 0.3s;
+}
+
+.form-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--active-item);
+}
+
+/* Botón principal del login */
+.btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: var(--user);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.3s;
+    font-size: 1rem;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(37, 99, 235, 0.3);
+}
