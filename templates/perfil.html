@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Perfil | Lumina IA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-neon: #00d4ff;
+            --secondary-neon: #9d00ff;
+            --dark-bg: #0f172a;
+            --card-glass: rgba(30, 41, 59, 0.7);
+        }
+
+        body {
+            background: var(--dark-bg);
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            transition: background 0.5s ease;
+        }
+
+        body.light {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        /* --- ESTILOS DEL LOADER --- */
+        #loader-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(8px);
+            z-index: 9999;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .spinner {
+            width: 100px;
+            height: 100px;
+            border: 4px solid transparent;
+            border-top: 4px solid var(--primary-neon);
+            border-right: 4px solid var(--secondary-neon);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            position: relative;
+        }
+
+        .spinner-mascot {
+            position: absolute;
+            width: 60px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%); /* Centrado exacto */
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes pulse { 0%, 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.8; } 50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; } }
+
+        .loading-text {
+            margin-top: 25px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--primary-neon);
+            text-transform: uppercase;
+        }
+        /* --- FIN ESTILOS DEL LOADER --- */
+
+        .profile-card {
+            max-width: 500px;
+            width: 100%;
+            background: var(--card-glass);
+            backdrop-filter: blur(15px);
+            border-radius: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        body.light .profile-card {
+            background: white;
+            border-color: #e2e8f0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        .avatar-section {
+            position: relative;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .profile-img {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid var(--primary-neon);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+            transition: 0.3s;
+        }
+
+        .mascot-mini {
+            position: absolute;
+            bottom: 0;
+            right: calc(50% - 75px);
+            width: 50px;
+            filter: drop-shadow(0 0 5px var(--secondary-neon));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .section-group {
+            margin-bottom: 25px;
+            width: 100%;
+        }
+
+        .label-title {
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: var(--primary-neon);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .file-custom-label, textarea {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 14px;
+            width: 100%;
+            box-sizing: border-box;
+            color: inherit;
+            font-family: inherit;
+            display: block;
+            transition: 0.3s;
+        }
+
+        .file-custom-label {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .tema-group { display: flex; gap: 15px; }
+        .tema-option { flex: 1; cursor: pointer; }
+        .tema-option input { display: none; }
+
+        .tema-card {
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            text-align: center;
+            transition: 0.3s;
+        }
+
+        .tema-option input:checked + .tema-card {
+            border-color: var(--primary-neon);
+            background: rgba(0, 212, 255, 0.1);
+        }
+
+        .btn-save {
+            width: 100%;
+            padding: 16px;
+            border-radius: 14px;
+            background: linear-gradient(90deg, var(--primary-neon), var(--secondary-neon));
+            color: white;
+            border: none;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="{{ 'dark' if user_data.tema == 'dark' else 'light' }}">
+
+    <div id="loader-container">
+        <div class="spinner">
+            <img src="{{ url_for('static', filename='mascota.png') }}" class="spinner-mascot">
+        </div>
+        <div class="loading-text">Guardando cambios...</div>
+    </div>
+
+    <div class="profile-card">
+        <form id="profile-form" method="POST" enctype="multipart/form-data">
+            <h2 style="text-align: center; margin-top: 0; font-weight: 800;">Centro de Perfil</h2>
+            
+            <div class="avatar-section">
+                <img src="{{ url_for('static', filename='uploads/' + (user_data.foto or 'default.png')) }}" 
+                     class="profile-img" id="preview-img">
+                <img src="{{ url_for('static', filename='mascota.png') }}" class="mascot-mini">
+                <p style="margin-top: 15px; font-weight: 800; font-size: 1.2rem;">@{{ user_data.usuario }}</p>
+            </div>
+
+            <div class="section-group">
+                <span class="label-title">Actualizar Foto</span>
+                <label class="file-custom-label">
+                    <input type="file" name="foto" accept="image/*" style="display: none;" id="input-foto">
+                    <span id="file-name">📸 Haz clic para subir</span>
+                </label>
+            </div>
+
+            <div class="section-group">
+                <span class="label-title">Tu descripción</span>
+                <textarea name="sobre_mi" rows="3">{{ user_data.sobre_mi or '' }}</textarea>
+            </div>
+
+            <div class="section-group">
+                <span class="label-title">Apariencia</span>
+                <div class="tema-group">
+                    <label class="tema-option">
+                        <input type="radio" name="tema" value="light" {% if user_data.tema == 'light' %}checked{% endif %} onchange="toggleTheme('light')">
+                        <div class="tema-card"><span>☀️</span><br><small>Claro</small></div>
+                    </label>
+                    <label class="tema-option">
+                        <input type="radio" name="tema" value="dark" {% if user_data.tema == 'dark' %}checked{% endif %} onchange="toggleTheme('dark')">
+                        <div class="tema-card"><span>🌙</span><br><small>Oscuro</small></div>
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-save">Guardar Cambios</button>
+            <a href="/" style="display: block; text-align: center; margin-top: 20px; text-decoration: none; color: #64748b; font-size: 0.9rem;">
+                ← Volver al chat
+            </a>
+        </form>
+    </div>
+
+    <script>
+        // Previsualización de imagen
+        document.getElementById('input-foto').addEventListener('change', function(e) {
+            if (this.files[0]) {
+                document.getElementById('file-name').textContent = this.files[0].name;
+                const reader = new FileReader();
+                reader.onload = function(e) { document.getElementById('preview-img').src = e.target.result; }
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+
+        // Toggle de tema
+        function toggleTheme(theme) { document.body.className = theme; }
+
+        // ACTIVAR LOADER AL GUARDAR
+        document.getElementById('profile-form').addEventListener('submit', function() {
+            document.getElementById('loader-container').style.display = 'flex';
+        });
+    </script>
+</body>
+</html>
